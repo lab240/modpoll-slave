@@ -58,7 +58,7 @@ modbus-slave --tcp :502 --profile kth2r --units 1-4
 | Option | Meaning |
 |---|---|
 | `-p <port>` | Serial port: `/dev/ttyUSB0`, `/dev/ttyS7`, or an **FT4232H/FT2232H channel** `0..3` / `A..D`, found by USB interface number (survives a re-plug, when the kernel hands out `ttyUSB4..7`). **Repeat for several lines.** |
-| `--tcp <addr>` | Serve **Modbus TCP** on `:502` / `0.0.0.0:1502` instead of a serial port. The unit id picks the device, 0 and 255 = the first one, another id gets exception 0x0B (as from a gateway). Repeatable. |
+| `--tcp <addr>` | Serve **Modbus TCP** on `:502` / `0.0.0.0:1502` instead of a serial port. The unit id picks the device, 0 and 255 = the first one, another id gets exception 0x0B (as from a gateway). Repeatable. A list (`:502,:1502`) takes the first address that is free at the start: the package default, so the sensor steps aside when a gateway holds 502. |
 | `--state <file>` | Keep the sensors as changed on the web page / over the API over a restart. |
 | `--pty <link>` | Serve a new pty and point `<link>` at it (tests without hardware). Repeatable. |
 | `-b <baud>` | Any baud rate the UART can do, 1200 … 4000000 (default 19200). |

@@ -11,5 +11,10 @@
 #
 # --api 127.0.0.1:8650 is the local JSON API (status, registers, faults) for napiconfig and scripts.
 # --state keeps the port / speed / parity / Modbus TCP chosen on the web page or over the API.
-# --tcp :502 serves Modbus TCP instead of a serial port.
-MODBUS_SLAVE_OPTS="-p /dev/ttyS7 -b 9600 -a 1 --api 127.0.0.1:8650 --state /var/lib/modbus-slave/state.json"
+# --tcp :502 serves Modbus TCP instead of a serial port; a list (:502,:1502) takes the first
+# address that is free when the service starts.
+#
+# Default: one virtual sensor with random values on Modbus TCP, address 1, port 502, or 1502
+# when 502 is taken (a Modbus gateway). It needs no hardware, so it works on a board and on a
+# PC alike; serial sensors are added on the web page.
+MODBUS_SLAVE_OPTS="--tcp :502,:1502 -a 1 --api 127.0.0.1:8650 --state /var/lib/modbus-slave/state.json"

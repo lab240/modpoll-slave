@@ -13,6 +13,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"runtime"
@@ -76,7 +77,7 @@ func main() {
 	var o opts
 	fs := flag.NewFlagSet("modbus-slave", flag.ExitOnError)
 	fs.Var(&o.ports, "p", "serial port: /dev/ttyUSB0, /dev/ttyS7, or FT4232H channel 0..3 (A..D, survives re-plug); repeat for several lines")
-	fs.Var(&o.tcps, "tcp", "serve Modbus TCP on this address (:502, 0.0.0.0:1502) instead of a serial port; repeatable")
+	fs.Var(&o.tcps, "tcp", "serve Modbus TCP on this address (:502, 0.0.0.0:1502) instead of a serial port; repeatable. A list (:502,:1502) takes the first address that is free at the start")
 	fs.StringVar(&o.state, "state", "", "file that keeps the line settings changed over the API (port, speed, parity, TCP) over a restart")
 	fs.Var(&o.ptys, "pty", "serve on a new pty and point this symlink at it (no hardware, for tests); repeatable")
 	fs.IntVar(&o.baud, "b", 19200, "baud rate, any value the UART can do (1200 .. 4000000)")
@@ -231,6 +232,9 @@ func run(o opts) error {
 			return fmt.Errorf("-f works with --profile generic; in a YAML profile use file: in the register map")
 		}
 	}
+	for i, spec := range o.tcps {
+		o.tcps[i] = pickTCP(spec)
+	}
 	// the sensors of the command line: every unit on every port
 	var sensors []fleet.Sensor
 	specs := append(append(append([]string{}, o.ports...), o.ptys...), o.tcps...)
@@ -343,6 +347,30 @@ func settingsOf(s fleet.Sensor) string {
 type stateFile struct {
 	Sensors []fleet.Sensor `json:"sensors"`
 	Crazy   *api.Faults    `json:"crazy,omitempty"`
+}
+
+// pickTCP returns the address of a --tcp value. A list (":502,:1502") gives the first address
+// that can be bound now, so a default can prefer port 502 and step aside when a gateway
+// holds it; when none is free it is the first one, and the line reports the error as usual.
+func pickTCP(spec string) string {
+	list := strings.Split(spec, ",")
+	if len(list) == 1 {
+		return spec
+	}
+	for _, addr := range list {
+		addr = strings.TrimSpace(addr)
+		if _, err := strconv.Atoi(addr); err == nil {
+			addr = ":" + addr
+		}
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			log.Printf("tcp %s is not free (%v), trying the next address", addr, err)
+			continue
+		}
+		ln.Close()
+		return addr
+	}
+	return strings.TrimSpace(list[0])
 }
 
 func loadState(path string) ([]fleet.Sensor, *server.Faults, error) {
